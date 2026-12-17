@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+JAR_PATH="${ZSHIELD_CLI_JAR:-$SCRIPT_DIR/../target/zshield-cli-0.1.0-SNAPSHOT.jar}"
+
+if [[ ! -f "$JAR_PATH" ]]; then
+  echo "zshield-cli JAR not found at $JAR_PATH. Run 'mvn -B package' first or set ZSHIELD_CLI_JAR." >&2
+  exit 2
+fi
+
+exec java -jar "$JAR_PATH" "$@"

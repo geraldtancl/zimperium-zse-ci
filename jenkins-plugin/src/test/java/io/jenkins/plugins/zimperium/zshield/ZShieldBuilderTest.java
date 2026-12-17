@@ -6,10 +6,13 @@ import static org.junit.Assert.assertTrue;
 
 import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
+import hudson.model.Result;
 import hudson.model.Run;
 import hudson.model.Slave;
 import hudson.tasks.Builder;
+import java.io.ByteArrayInputStream;
 import java.io.File;
+import javax.xml.transform.stream.StreamSource;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -104,6 +107,87 @@ public class ZShieldBuilderTest {
 
         FreeStyleBuild build = jenkins.buildAndAssertSuccess(project);
         assertBuildLogAndArtifacts(build);
+    }
+
+    @Test
+    public void testI3_legacyV1JobXmlLoadsWithoutError() throws Exception {
+        String legacyXml = "<?xml version='1.1' encoding='UTF-8'?>\n"
+                + "<project>\n"
+                + "  <builders>\n"
+                + "    <io.jenkins.plugins.zimperium.zshield.ZShieldBuilder>\n"
+                + "      <platform>android</platform>\n"
+                + "      <apkPath>app/build/app.apk</apkPath>\n"
+                + "      <nwprojPath>rootbeer.nwproj</nwprojPath>\n"
+                + "      <scpToolPath>/opt/zshield/scp-tool</scpToolPath>\n"
+                + "      <artifactPattern>shielding/**/*.apk</artifactPattern>\n"
+                + "    </io.jenkins.plugins.zimperium.zshield.ZShieldBuilder>\n"
+                + "  </builders>\n"
+                + "</project>\n";
+
+        FreeStyleProject project = jenkins.createFreeStyleProject("zshield-legacy-v1");
+        project.updateByXml(new StreamSource(new ByteArrayInputStream(legacyXml.getBytes(StandardCharsets.UTF_8))));
+
+        ZShieldBuilder loaded = (ZShieldBuilder) project.getBuildersList().get(0);
+        assertEquals("android", loaded.getPlatform());
+        assertEquals("app/build/app.apk", loaded.getApkPath());
+        assertEquals("rootbeer.nwproj", loaded.getNwprojPath());
+        assertEquals("/opt/zshield/scp-tool", loaded.getScpToolPath());
+        assertEquals("shielding/**/*.apk", loaded.getArtifactPattern());
+    }
+
+    @Test
+    public void testI3_signingPasswordsFromEnvAreMaskedInConsoleAndXml() throws Exception {
+        assumePosix();
+        Fixture fixture = new Fixture("i3-secrets");
+        Path ks = fixture.projectDir.resolve("release_keystore");
+        Files.writeString(ks, "keystore-bytes", StandardCharsets.UTF_8);
+
+        WorkflowJob job = jenkins.createProject(WorkflowJob.class, "zshield-secrets");
+        job.setDefinition(new CpsFlowDefinition(
+                "node {\n"
+                        + "  withEnv(['MY_STORE_PASS=ultra-secret-store-99', 'MY_KEY_PASS=ultra-secret-key-88']) {\n"
+                        + "    zShieldProtection(platform: 'android',"
+                        + " nwprojPath: '" + fixture.nwproj + "',"
+                        + " apkPath: '" + fixture.apk + "',"
+                        + " scpToolPath: '" + fixture.scpTool + "',"
+                        + " keystorePath: '" + ks + "',"
+                        + " keyAlias: 'release',"
+                        + " keystorePassEnvVar: 'MY_STORE_PASS',"
+                        + " keyPassEnvVar: 'MY_KEY_PASS')\n"
+                        + "  }\n"
+                        + "}\n", true));
+
+        WorkflowRun run = job.scheduleBuild2(0).get();
+        jenkins.assertBuildStatusSuccess(run);
+        String log = JenkinsRule.getLog(run);
+        assertFalse("keystore password leaked to console", log.contains("ultra-secret-store-99"));
+        assertFalse("key password leaked to console", log.contains("ultra-secret-key-88"));
+        assertTrue(log.contains("keystorePass = *** [FLAG]"));
+        assertTrue(log.contains("keyPass = *** [FLAG]"));
+
+        String ciXml = Files.readString(fixture.projectDir.resolve("app-ci.nwproj"), StandardCharsets.UTF_8);
+        assertFalse("keystore password leaked to -ci.nwproj", ciXml.contains("ultra-secret-store-99"));
+        assertFalse("key password leaked to -ci.nwproj", ciXml.contains("ultra-secret-key-88"));
+        assertTrue(ciXml.contains("env:ZS_KEYSTORE_PASS"));
+        assertTrue(ciXml.contains("env:ZS_KEY_PASS"));
+    }
+
+    @Test
+    public void testI3_toolFailureAbortsBuildWithClearMessage() throws Exception {
+        assumePosix();
+        Fixture fixture = new Fixture("i3-fail");
+        Files.writeString(fixture.scpTool,
+                "#!/bin/sh\necho \"failing-step:$1\"\nif [ \"$1\" = \"--analyze\" ]; then exit 1; fi\nexit 0\n",
+                StandardCharsets.UTF_8);
+        fixture.scpTool.toFile().setExecutable(true);
+
+        FreeStyleProject project = jenkins.createFreeStyleProject("zshield-fail");
+        project.getBuildersList().add(fixture.builder());
+
+        FreeStyleBuild build = jenkins.assertBuildStatus(Result.FAILURE, project.scheduleBuild2(0));
+        String log = JenkinsRule.getLog(build);
+        assertTrue(log.contains("TOOL_FAILURE"));
+        assertTrue(log.contains("exit 4"));
     }
 
     private void assertBuildLogAndArtifacts(Run<?, ?> run) throws Exception {
