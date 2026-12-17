@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -54,6 +55,24 @@ public final class ScpToolRunner {
     }
 
     /**
+     * Builds the ordered list of {@code scp-tool} commands for the given platform.
+     * Each command contains only the {@code scp-tool} path, step flag, and {@code -ci.nwproj} path.
+     */
+    public static List<List<String>> buildCommands(Platform platform, Path scpTool, Path nwprojCopy) {
+        Objects.requireNonNull(platform, "platform");
+        Objects.requireNonNull(scpTool, "scpTool");
+        Objects.requireNonNull(nwprojCopy, "nwprojCopy");
+
+        List<String> steps = platform == Platform.IOS ? IOS_STEPS : ANDROID_STEPS;
+        List<List<String>> commands = new ArrayList<>(steps.size());
+        for (String step : steps) {
+            commands.add(Collections.unmodifiableList(
+                    Arrays.asList(scpTool.toString(), step, nwprojCopy.toString())));
+        }
+        return Collections.unmodifiableList(commands);
+    }
+
+    /**
      * Runs the full platform-specific {@code scp-tool} step sequence, stopping on the first non-zero exit code.
      *
      * @throws ZShieldException with {@link ZShieldException.Category#TOOL_FAILURE} on non-zero exit or I/O error
@@ -71,12 +90,12 @@ public final class ScpToolRunner {
         Objects.requireNonNull(workingDirectory, "workingDirectory");
 
         Consumer<String> sink = lineConsumer != null ? lineConsumer : line -> { };
-        List<String> steps = platform == Platform.IOS ? IOS_STEPS : ANDROID_STEPS;
+        List<List<String>> commands = buildCommands(platform, scpTool, nwprojCopy);
         Map<String, String> safeEnv = env == null ? Collections.emptyMap() : env;
 
-        for (String step : steps) {
-            List<String> command = Arrays.asList(scpTool.toString(), step, nwprojCopy.toString());
-            sink.accept("[zShield] Running: " + scpTool + " " + step + " " + nwprojCopy);
+        for (List<String> command : commands) {
+            String step = command.get(1);
+            sink.accept("[zShield] Running: " + String.join(" ", command));
             int exitCode;
             try {
                 exitCode = launcher.execute(command, workingDirectory, safeEnv, sink);

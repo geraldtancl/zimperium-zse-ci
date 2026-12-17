@@ -89,7 +89,31 @@ public final class ZShieldEngine {
             prepareIos(request, doc, reportEntries, tagReplacements, toolEnv);
         }
 
+        Path outputDir;
+        ValueSource outputDirSource;
+        if (request.getOutputDir() != null) {
+            outputDir = request.getOutputDir().toAbsolutePath().normalize();
+            outputDirSource = ValueSource.FLAG;
+        } else {
+            outputDir = projectRoot.resolve("zshield-output").toAbsolutePath().normalize();
+            outputDirSource = ValueSource.DEFAULT;
+        }
+        reportEntries.add(new ResolutionReport.Entry("outputDir", outputDir.toString(), outputDirSource, false));
+
         Path copiedNwproj = NwprojEditor.writePatchedCopy(doc, tagReplacements);
+        reportEntries.add(new ResolutionReport.Entry(
+                "workingCopy", copiedNwproj.toAbsolutePath().normalize().toString(), ValueSource.DEFAULT, false));
+
+        Path scpToolPath = Paths.get(scpTool.getValue());
+        List<List<String>> scpCommands = ScpToolRunner.buildCommands(platform, scpToolPath, copiedNwproj);
+        for (int i = 0; i < scpCommands.size(); i++) {
+            reportEntries.add(new ResolutionReport.Entry(
+                    "scpTool.step." + (i + 1),
+                    String.join(" ", scpCommands.get(i)),
+                    ValueSource.DEFAULT,
+                    false));
+        }
+
         ResolutionReport report = new ResolutionReport(reportEntries);
         logResolutionReport(request.getLogConsumer(), report);
 
@@ -100,15 +124,11 @@ public final class ZShieldEngine {
 
         scpToolRunner.runSequence(
                 platform,
-                Paths.get(scpTool.getValue()),
+                scpToolPath,
                 copiedNwproj,
                 projectRoot,
                 toolEnv,
                 request.getLogConsumer());
-
-        Path outputDir = request.getOutputDir() != null
-                ? request.getOutputDir().toAbsolutePath().normalize()
-                : projectRoot.resolve("zshield-output");
 
         List<Path> staged;
         if (platform == Platform.ANDROID) {

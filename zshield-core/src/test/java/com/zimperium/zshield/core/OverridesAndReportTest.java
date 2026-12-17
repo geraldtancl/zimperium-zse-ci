@@ -160,24 +160,81 @@ public class OverridesAndReportTest {
     public void testO6_resolutionReportContainsEverySettingWithSource() throws Exception {
         Path nwproj = writeFile("app.nwproj", ANDROID_NWPROJ);
         Path fakeScp = createExecutable("scp-tool");
+        Path keystore = writeFile("release.jks", "ks");
 
         ZShieldEngine engine = createEngine(Collections.emptyMap(), "Linux");
         ZShieldResult result = engine.run(ZShieldRequest.builder(nwproj)
                 .scpToolPath(fakeScp)
+                .keystorePath(keystore)
+                .keystorePass("super-secret-store-pass")
+                .keyAlias("release")
+                .keyPass("super-secret-key-pass")
                 .dryRun(true)
                 .build());
 
         ResolutionReport report = result.getResolutionReport();
         String[] expectedKeys = {
                 "platform", "nwproj", "scpTool", "apkPath", "javaHome",
-                "androidBuildTools", "androidNdk", "signingMode", "signingArgs"
+                "androidBuildTools", "androidNdk", "keystore", "keystorePass",
+                "keyAlias", "keyPass", "signingMode", "signingArgs",
+                "outputDir", "workingCopy",
+                "scpTool.step.1", "scpTool.step.2", "scpTool.step.3", "scpTool.step.4"
         };
         for (String key : expectedKeys) {
             assertTrue("Missing report entry: " + key, report.find(key).isPresent());
             assertTrue("Entry missing source: " + key, report.find(key).get().getSource() != null);
         }
-        assertTrue(report.toString().contains("[NWPROJ]"));
-        assertTrue(report.toString().contains("[FLAG]"));
+
+        Path expectedDefaultOut = nwproj.getParent().resolve("zshield-output").toAbsolutePath().normalize();
+        ResolutionReport.Entry outputDirEntry = report.find("outputDir").get();
+        assertEquals(expectedDefaultOut.toString(), outputDirEntry.getValue());
+        assertEquals(ValueSource.DEFAULT, outputDirEntry.getSource());
+
+        ResolutionReport.Entry workingCopyEntry = report.find("workingCopy").get();
+        assertEquals(result.getCopiedNwproj().toAbsolutePath().normalize().toString(), workingCopyEntry.getValue());
+        assertEquals(ValueSource.DEFAULT, workingCopyEntry.getSource());
+
+        String copiedPath = result.getCopiedNwproj().toString();
+        String scpPath = fakeScp.toAbsolutePath().normalize().toString();
+        assertEquals(scpPath + " --upgrade " + copiedPath, report.find("scpTool.step.1").get().getValue());
+        assertEquals(scpPath + " --prepare " + copiedPath, report.find("scpTool.step.2").get().getValue());
+        assertEquals(scpPath + " --analyze " + copiedPath, report.find("scpTool.step.3").get().getValue());
+        assertEquals(scpPath + " --protect " + copiedPath, report.find("scpTool.step.4").get().getValue());
+
+        String reportText = report.toString();
+        assertTrue(reportText.contains("[NWPROJ]"));
+        assertTrue(reportText.contains("[FLAG]"));
+        assertTrue(reportText.contains("[DEFAULT]"));
+        assertTrue("Secret must never appear in report", !reportText.contains("super-secret-store-pass"));
+        assertTrue("Secret must never appear in report", !reportText.contains("super-secret-key-pass"));
+    }
+
+    @Test
+    public void testO6_outputDirFlagAndDefaultSources() throws Exception {
+        Path nwproj = writeFile("app.nwproj", ANDROID_NWPROJ);
+        Path fakeScp = createExecutable("scp-tool");
+        Path customOut = temp.getRoot().toPath().resolve("custom-out");
+
+        ZShieldEngine engine = createEngine(Collections.emptyMap(), "Linux");
+
+        ZShieldResult defaultResult = engine.run(ZShieldRequest.builder(nwproj)
+                .scpToolPath(fakeScp)
+                .dryRun(true)
+                .build());
+        ResolutionReport.Entry defaultOut = defaultResult.getResolutionReport().find("outputDir").get();
+        assertEquals(
+                nwproj.getParent().resolve("zshield-output").toAbsolutePath().normalize().toString(),
+                defaultOut.getValue());
+        assertEquals(ValueSource.DEFAULT, defaultOut.getSource());
+
+        ZShieldResult flagResult = engine.run(ZShieldRequest.builder(nwproj)
+                .scpToolPath(fakeScp)
+                .outputDir(customOut)
+                .dryRun(true)
+                .build());
+        ResolutionReport.Entry flagOut = flagResult.getResolutionReport().find("outputDir").get();
+        assertEquals(customOut.toAbsolutePath().normalize().toString(), flagOut.getValue());
+        assertEquals(ValueSource.FLAG, flagOut.getSource());
     }
 
     private ZShieldEngine createEngine(Map<String, String> env, String osName) {

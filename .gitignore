@@ -2,6 +2,7 @@
 target/
 # Local Maven repository cache used for offline-friendly builds in restricted environments
 .m2-cache/
+.m2repo/
 pom.xml.tag
 pom.xml.releaseBackup
 pom.xml.versionsBackup

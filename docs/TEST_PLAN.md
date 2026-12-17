@@ -16,7 +16,7 @@ This document tracks every test ID from the agreed test specification for Phase 
 | O3 | `OverridesAndReportTest#testO3_allAndroidOverrides` | Implemented | All Android overrides patched; nested `<sdk>` untouched. |
 | O4 | `OverridesAndReportTest#testO4_iosSchemeAndConfigOverrideAndOmittedKeepsValue` | Implemented | Overridden iOS scheme patched; omitted config kept. |
 | O5 | `OverridesAndReportTest#testO5_precedenceFlagOverEnvOverNwproj` | Implemented | Verifies `FLAG > ENV > NWPROJ` precedence. |
-| O6 | `OverridesAndReportTest#testO6_resolutionReportContainsEverySettingWithSource` | Implemented | Every resolved setting carries a `ValueSource`. |
+| O6 | `OverridesAndReportTest#testO6_resolutionReportContainsEverySettingWithSource`, `testO6_outputDirFlagAndDefaultSources` | Implemented | Every resolved setting (including `outputDir`, `workingCopy`, and `scpTool.step.*`) carries a `ValueSource`, with secrets masked. |
 | S1 | `PathDetectorTest#testS1_scpToolExplicitFlag` | Implemented | Explicit path resolves with `FLAG`. |
 | S2 | `PathDetectorTest#testS2_scpToolFromEnvVar` | Implemented | `ZSHIELD_SCP_TOOL` resolves with `ENV`. |
 | S3 | `PathDetectorTest#testS3_scpToolFromPath` | Implemented | Fake `scp-tool` in temp `PATH` resolves with `DETECTED`. |
