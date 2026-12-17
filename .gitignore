@@ -1,0 +1,26 @@
+# Maven build outputs
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+
+# IDE / OS files
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.DS_Store
+
+# Generated CI nwproj copies and local artifacts
+*-ci.nwproj
+*.ks
+*.jks
+*.keystore
+*.p12
+*.env

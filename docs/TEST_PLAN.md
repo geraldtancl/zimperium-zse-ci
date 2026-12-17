@@ -1,0 +1,56 @@
+# zshield-core Test Plan
+
+This document tracks every test ID from the agreed test specification for Phase 1 (`zshield-core`) and later phases (`zshield-cli` and `jenkins-plugin`).
+
+## Implemented in Phase 1 (`zshield-core`)
+
+| ID | Test Method(s) | Status | Notes |
+| --- | --- | --- | --- |
+| P1 | `PlatformAndNwprojTest#testP1_deriveAndroidPlatform`, `testP1_deriveIosPlatform` | Implemented | Derives Android/iOS platform from `<platform type="...">`. |
+| P2 | `PlatformAndNwprojTest#testP2_invalidXmlAndDtdRejected` | Implemented | Malformed XML and DOCTYPE/XXE rejected with `INVALID_INPUT`. |
+| P3 | `PlatformAndNwprojTest#testP3_missingNwprojFile` | Implemented | Missing `.nwproj` rejected with `INVALID_INPUT`. |
+| P4 | `PlatformAndNwprojTest#testP4_unknownPlatform` | Implemented | Unknown `<platform type="...">` rejected with `INVALID_INPUT`. |
+| P5 | `PlatformAndNwprojTest#testP5_iosOnNonMacOsRejected` | Implemented | Tested via injectable OS name (`Linux`), not host OS. |
+| O1 | `OverridesAndReportTest#testO1_noOverridesKeepsNwprojValuesUnchanged` | Implemented | Copy is byte-identical when no overrides are set. |
+| O2 | `OverridesAndReportTest#testO2_apkOverrideOnlyChangesOriginalInput` | Implemented | Only `<originalInput>` becomes `@ZS_APK_PATH@`. |
+| O3 | `OverridesAndReportTest#testO3_allAndroidOverrides` | Implemented | All Android overrides patched; nested `<sdk>` untouched. |
+| O4 | `OverridesAndReportTest#testO4_iosSchemeAndConfigOverrideAndOmittedKeepsValue` | Implemented | Overridden iOS scheme patched; omitted config kept. |
+| O5 | `OverridesAndReportTest#testO5_precedenceFlagOverEnvOverNwproj` | Implemented | Verifies `FLAG > ENV > NWPROJ` precedence. |
+| O6 | `OverridesAndReportTest#testO6_resolutionReportContainsEverySettingWithSource` | Implemented | Every resolved setting carries a `ValueSource`. |
+| S1 | `PathDetectorTest#testS1_scpToolExplicitFlag` | Implemented | Explicit path resolves with `FLAG`. |
+| S2 | `PathDetectorTest#testS2_scpToolFromEnvVar` | Implemented | `ZSHIELD_SCP_TOOL` resolves with `ENV`. |
+| S3 | `PathDetectorTest#testS3_scpToolFromPath` | Implemented | Fake `scp-tool` in temp `PATH` resolves with `DETECTED`. |
+| S4 | `PathDetectorTest#testS4_scpToolFromMountedVolume` | Implemented | Mounted DMG glob under temp volumes dir resolves with `DETECTED`. |
+| S5 | `PathDetectorTest#testS5_scpToolNotFoundListsSearchedLocations` | Implemented | `INVALID_INPUT` lists searched locations. |
+| SG1 | `SigningArgsTest#testSG1_defaultSignModeLeavesNwprojSigningArgsUntouched` | Implemented | Default `SIGN` mode keeps `.nwproj` `<signingArgs>`. |
+| SG2 | `SigningArgsTest#testSG2_noSignClearsSigningArgsAndRequiresNoPassword` | Implemented | `NO_SIGN` clears `<signingArgs>` and skips env-ref check. |
+| SG3 | `SigningArgsTest#testSG3_emptySigningArgsInSignModeFails` | Implemented | Empty `<signingArgs>` in `SIGN` mode throws `INVALID_INPUT`. |
+| SG4 | `SigningArgsTest#testSG4_convenienceInputsGenerateApksignerStringForApk` | Implemented | Generates apksigner args with `env:ZS_*` password refs. |
+| SG5 | `SigningArgsTest#testSG5_convenienceInputsGenerateJarsignerStringForAab` | Implemented | Generates jarsigner args with `-storepass:env`/`-keypass:env`. |
+| SG6 | `SigningArgsTest#testSG6_rawSigningArgsOverrideWinsOverConvenienceInputs` | Implemented | Raw `signingArgs` takes precedence over convenience inputs. |
+| SG7 | `SigningArgsTest#testSG7_syntaxMismatchRejectedBothDirections` | Implemented | Rejects `--ks` on `.aab` and `-keystore` on `.apk`. |
+| SG8 | `SigningArgsTest#testSG8_missingEnvVarNamedAndValueNeverPrinted` | Implemented | Missing env var named in error; secret values never printed. |
+| SG9 | `SigningArgsTest#testSG9_secretsMaskedInReportAndCopy` | Implemented | Passwords masked as `***` in report and omitted from XML copy. |
+| SG10 | `SigningArgsTest#testSG10_keystoreWithoutExtensionAccepted` | Implemented | Keystore path with no file extension accepted. |
+| F1 | `PlatformAndNwprojTest#testF1_sourceNwprojAndSourceApkByteForByteUnchanged` | Implemented | Source `.nwproj` and `.apk` unchanged byte-for-byte. |
+| F2 | `PlatformAndNwprojTest#testF2_commentsAndUntouchedXmlIdentical` | Implemented | Comments and untouched XML remain byte-identical. |
+| F3 | `PlatformAndNwprojTest#testF3_ciCopyWrittenBesideSource` | Implemented | `<name>-ci.nwproj` written beside source `.nwproj`. |
+| E1 | `EngineExecutionTest#testE1_dryRunWritesCopyAndDoesNotInvokeScpTool` | Implemented | Dry run writes copy and never executes `scp-tool`. |
+| E4 | `EngineExecutionTest#testE4_scpToolNonZeroExitStopsSequence` | Implemented | Fake POSIX `scp-tool` exiting 1 stops sequence with `TOOL_FAILURE`. |
+| E5 | `EngineExecutionTest#testE5_emptyProtectedOutputFailsWithStagingFailure` | Implemented | Empty `<protectedOutput>` throws `STAGING_FAILURE`. |
+| A1 | `ArtifactStagerTest#testA1_androidApkAndAabStagingPreservesLayout` | Implemented | Stages `.apk`/`.aab` preserving relative layout. |
+| A2 | `ArtifactStagerTest#testA2_xcarchiveZipDittoOnMacPreservesSymlink`, `testA2_xcarchiveZipJavaFallbackDoesNotFollowSymlinks` | Implemented | macOS `ditto` preserves symlinks; Java fallback does not follow symlinks. |
+| A3 | `ArtifactStagerTest#testA3_iosIpaCopiedAndNestedIpaInXcarchiveExcluded` | Implemented | Top-level `.ipa` copied; nested `.ipa` inside `.xcarchive` excluded. |
+| A4 | `ArtifactStagerTest#testA4_staleOutputClearedBeforeStaging` | Implemented | Existing stale files in output dir are deleted before staging. |
+
+## Deferred to Later Phases
+
+| ID | Status | Reason for Deferral |
+| --- | --- | --- |
+| A5 | Deferred (CLI phase) | Tests CLI output directory flag / artifact summary formatting in `zshield-cli`. |
+| E2 | Deferred (CLI phase) | Tests CLI exit code mapping and argument validation (`USAGE(2)` etc.) in `zshield-cli`. |
+| E3 | Deferred (CLI phase) | Tests CLI end-to-end streaming and logging formatting in `zshield-cli`. |
+| I1 | Deferred (Integration / Jenkins phase) | End-to-end integration test with real `scp-tool` / Android project. |
+| I2 | Deferred (Integration / Jenkins phase) | End-to-end integration test with real `scp-tool` / iOS project on macOS. |
+| I3 | Deferred (Jenkins plugin phase) | Jenkins plugin wrapper delegation to `zshield-core`. |
+| I4 | Deferred (Jenkins plugin phase) | Jenkins pipeline / Freestyle step compatibility and artifact archiving. |
