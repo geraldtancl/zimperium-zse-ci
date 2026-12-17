@@ -188,6 +188,9 @@ public class ZShieldBuilderTest {
         String log = JenkinsRule.getLog(build);
         assertTrue(log.contains("TOOL_FAILURE"));
         assertTrue(log.contains("exit 4"));
+        int reportAt = log.indexOf("[zShield] Resolution report:");
+        int firstStepAt = log.indexOf("failing-step:--upgrade");
+        assertTrue("resolution report must be logged before scp-tool starts", reportAt >= 0 && reportAt < firstStepAt);
     }
 
     private void assertBuildLogAndArtifacts(Run<?, ?> run) throws Exception {

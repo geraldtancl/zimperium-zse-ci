@@ -37,6 +37,8 @@ java -jar zshield-cli/target/zshield-cli-0.1.0-SNAPSHOT.jar \
   --output-dir build/zshield-artifacts
 ```
 
+The masked resolution report is printed before `scp-tool` starts, including when a later step fails. Secrets appear as `***`.
+
 ### Common Options
 
 | Flag | Description |
@@ -110,5 +112,6 @@ pipeline {
 
 ## Additional Documentation
 
+- [Design Considerations & Requirements](docs/DESIGN.md)
 - [Test Plan](docs/TEST_PLAN.md)
 - [Migration Guide (v1.x to v2.0)](docs/MIGRATION.md)

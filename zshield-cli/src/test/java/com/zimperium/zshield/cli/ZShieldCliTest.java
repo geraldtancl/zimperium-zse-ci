@@ -65,6 +65,9 @@ public class ZShieldCliTest {
         RunOutput toolFail = invoke(cli, "--nwproj", nwproj.toString(), "--scp-tool", failingScp.toString());
         assertEquals(4, toolFail.exitCode);
         assertTrue(toolFail.err.contains("TOOL_FAILURE"));
+        int reportAt = toolFail.out.indexOf("[zShield] Resolution report:");
+        int toolAt = toolFail.out.indexOf("boom");
+        assertTrue("resolution report must be printed before scp-tool output", reportAt >= 0 && reportAt < toolAt);
 
         // STAGING_FAILURE -> exit 5 (scp succeeds, protectedOutput empty)
         Path okScp = createScript("ok-scp", "#!/bin/sh\nexit 0\n");
@@ -76,6 +79,7 @@ public class ZShieldCliTest {
                 "--output-dir", temp.newFolder("stage-empty").toString());
         assertEquals(5, stageFail.exitCode);
         assertTrue(stageFail.err.contains("STAGING_FAILURE"));
+        assertTrue(stageFail.out.contains("[zShield] Resolution report:"));
     }
 
     @Test
@@ -114,11 +118,12 @@ public class ZShieldCliTest {
                 "--output-dir=" + stagedOut);
 
         assertEquals(0, res.exitCode);
-        assertTrue(res.out.contains("STREAM_LINE:--upgrade"));
         assertTrue(res.out.contains("STREAM_LINE:--prepare"));
         assertTrue(res.out.contains("STREAM_LINE:--analyze"));
         assertTrue(res.out.contains("STREAM_LINE:--protect"));
-        assertTrue(res.out.contains("[zShield] Resolution report:"));
+        int reportAt = res.out.indexOf("[zShield] Resolution report:");
+        int firstStepAt = res.out.indexOf("STREAM_LINE:--upgrade");
+        assertTrue("resolution report must precede the first scp-tool step", reportAt >= 0 && reportAt < firstStepAt);
         assertTrue(res.out.contains("[NWPROJ]"));
         assertTrue(res.out.contains("[FLAG]"));
     }

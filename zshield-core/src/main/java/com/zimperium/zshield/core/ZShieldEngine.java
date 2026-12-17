@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -90,6 +91,7 @@ public final class ZShieldEngine {
 
         Path copiedNwproj = NwprojEditor.writePatchedCopy(doc, tagReplacements);
         ResolutionReport report = new ResolutionReport(reportEntries);
+        logResolutionReport(request.getLogConsumer(), report);
 
         if (request.isDryRun()) {
             return new ZShieldResult(platform, doc.getSourcePath(), copiedNwproj, report,
@@ -122,6 +124,20 @@ public final class ZShieldEngine {
         }
 
         return new ZShieldResult(platform, doc.getSourcePath(), copiedNwproj, report, staged, false);
+    }
+
+    /**
+     * Emits the masked resolution report before {@code scp-tool} starts, so a later step failure
+     * still leaves the resolved settings in the log.
+     */
+    private static void logResolutionReport(Consumer<String> logConsumer, ResolutionReport report) {
+        if (logConsumer == null) {
+            return;
+        }
+        logConsumer.accept("[zShield] Resolution report:");
+        for (ResolutionReport.Entry entry : report.getEntries()) {
+            logConsumer.accept("  " + entry);
+        }
     }
 
     private void prepareAndroid(

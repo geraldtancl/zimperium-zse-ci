@@ -36,7 +36,7 @@ This document tracks every test ID from the agreed test specification for Phase 
 | F2 | `PlatformAndNwprojTest#testF2_commentsAndUntouchedXmlIdentical` | Implemented | Comments and untouched XML remain byte-identical. |
 | F3 | `PlatformAndNwprojTest#testF3_ciCopyWrittenBesideSource` | Implemented | `<name>-ci.nwproj` written beside source `.nwproj`. |
 | E1 | `EngineExecutionTest#testE1_dryRunWritesCopyAndDoesNotInvokeScpTool` | Implemented | Dry run writes copy and never executes `scp-tool`. |
-| E4 | `EngineExecutionTest#testE4_scpToolNonZeroExitStopsSequence` | Implemented | Fake POSIX `scp-tool` exiting 1 stops sequence with `TOOL_FAILURE`. |
+| E4 | `EngineExecutionTest#testE4_scpToolNonZeroExitStopsSequence` | Implemented | Fake POSIX `scp-tool` exiting 1 stops sequence with `TOOL_FAILURE`. The resolution report is logged before the first step. |
 | E5 | `EngineExecutionTest#testE5_emptyProtectedOutputFailsWithStagingFailure` | Implemented | Empty `<protectedOutput>` throws `STAGING_FAILURE`. |
 | A1 | `ArtifactStagerTest#testA1_androidApkAndAabStagingPreservesLayout` | Implemented | Stages `.apk`/`.aab` preserving relative layout. |
 | A2 | `ArtifactStagerTest#testA2_xcarchiveZipDittoOnMacPreservesSymlink`, `testA2_xcarchiveZipJavaFallbackDoesNotFollowSymlinks` | Implemented | macOS `ditto` preserves symlinks; Java fallback does not follow symlinks. |
@@ -48,7 +48,7 @@ This document tracks every test ID from the agreed test specification for Phase 
 | ID | Test Method(s) | Status | Notes |
 | --- | --- | --- | --- |
 | A5 | `ZShieldCliTest#testA5_outputDirFlagAndArtifactSummary` | Implemented | Verifies `-o`/`--output-dir` staging and text + `--json` artifact summary. |
-| E2 | `ZShieldCliTest#testE2_usageErrorsReturnExitCode2`, `testE2_coreExceptionExitCodeMapping`, `testE2_helpAndVersionReturnExitCode0` | Implemented | Verifies CLI exit codes (`0`, `2`, `3`, `4`, `5`) and usage validation. |
+| E2 | `ZShieldCliTest#testE2_usageErrorsReturnExitCode2`, `testE2_coreExceptionExitCodeMapping`, `testE2_helpAndVersionReturnExitCode0` | Implemented | Verifies CLI exit codes (`0`, `2`, `3`, `4`, `5`) and usage validation. Tool and staging failures still print the resolution report first. |
 | E3 | `ZShieldCliTest#testE3_streamingOutputAndResolutionReport`, `testE3_secretsNeverAppearInCliOutput` | Implemented | Verifies live `scp-tool` output streaming, resolution report formatting, and secret masking. |
 
 ## Implemented in Phase 3 & 4 (`jenkins-plugin`)

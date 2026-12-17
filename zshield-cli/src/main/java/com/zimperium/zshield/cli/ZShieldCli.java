@@ -277,10 +277,6 @@ public final class ZShieldCli {
     }
 
     private static void printTextResult(PrintStream out, ZShieldResult result) {
-        out.println("[zShield] Resolution report:");
-        for (ResolutionReport.Entry entry : result.getResolutionReport().getEntries()) {
-            out.println("  " + entry);
-        }
         out.println("[zShield] CI nwproj copy: " + result.getCopiedNwproj());
         if (result.isDryRun()) {
             out.println("[zShield] Dry run complete; scp-tool was not invoked.");

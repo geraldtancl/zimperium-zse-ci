@@ -3,7 +3,6 @@ package io.jenkins.plugins.zimperium.zshield;
 import com.zimperium.zshield.core.NwprojEditor;
 import com.zimperium.zshield.core.Platform;
 import com.zimperium.zshield.core.PathDetector;
-import com.zimperium.zshield.core.ResolutionReport;
 import com.zimperium.zshield.core.ScpToolRunner;
 import com.zimperium.zshield.core.SigningMode;
 import com.zimperium.zshield.core.XcarchiveZipper;
@@ -235,9 +234,6 @@ public class ZShieldBuilder extends Builder implements SimpleBuildStep {
         ProtectionSettings settings = buildSettings(env);
         ProtectionOutcome outcome = workspace.act(new ProtectionTask(settings, listener));
 
-        for (String line : outcome.reportLines) {
-            log.println(line);
-        }
         log.println("[zShield] Archiving " + outcome.stagedArtifacts.size() + " staged artifact(s) matching: "
                 + outcome.archivePattern);
         ArtifactArchiver archiver = new ArtifactArchiver(outcome.archivePattern);
@@ -327,16 +323,15 @@ public class ZShieldBuilder extends Builder implements SimpleBuildStep {
     }
 
     /**
-     * Result returned from the agent: report lines (already masked by zshield-core) and the archive pattern.
+     * Result returned from the agent. The resolution report is already streamed to the build log
+     * before {@code scp-tool} starts.
      */
     static final class ProtectionOutcome implements Serializable {
-        private static final long serialVersionUID = 1L;
-        final List<String> reportLines;
+        private static final long serialVersionUID = 2L;
         final List<String> stagedArtifacts;
         final String archivePattern;
 
-        ProtectionOutcome(List<String> reportLines, List<String> stagedArtifacts, String archivePattern) {
-            this.reportLines = reportLines;
+        ProtectionOutcome(List<String> stagedArtifacts, String archivePattern) {
             this.stagedArtifacts = stagedArtifacts;
             this.archivePattern = archivePattern;
         }
@@ -415,11 +410,6 @@ public class ZShieldBuilder extends Builder implements SimpleBuildStep {
 
                 ZShieldResult result = buildEngine(settings.env).run(request);
 
-                List<String> report = new ArrayList<>();
-                report.add("[zShield] Resolution report:");
-                for (ResolutionReport.Entry entry : result.getResolutionReport().getEntries()) {
-                    report.add("  " + entry);
-                }
                 List<String> staged = new ArrayList<>();
                 for (Path artifact : result.getStagedArtifacts()) {
                     staged.add(workspace.relativize(artifact).toString().replace('\\', '/'));
@@ -427,7 +417,7 @@ public class ZShieldBuilder extends Builder implements SimpleBuildStep {
                 String pattern = platform == Platform.IOS
                         ? IOS_STAGING_DIRECTORY + "/**"
                         : ANDROID_STAGING_DIRECTORY + "/**/*.apk," + ANDROID_STAGING_DIRECTORY + "/**/*.aab";
-                return new ProtectionOutcome(report, staged, pattern);
+                return new ProtectionOutcome(staged, pattern);
             } catch (ZShieldException e) {
                 throw new AbortException("zShield " + e.getCategory() + " failure (exit " + e.getExitCode()
                         + "): " + e.getMessage());

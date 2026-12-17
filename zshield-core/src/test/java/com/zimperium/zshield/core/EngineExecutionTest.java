@@ -71,7 +71,9 @@ public class EngineExecutionTest {
 
         List<String> ranSteps = Files.readAllLines(logFile, StandardCharsets.UTF_8);
         assertEquals(Arrays.asList("--upgrade", "--prepare", "--analyze"), ranSteps);
-        assertTrue(streamedLines.contains("step:--upgrade"));
+        int reportAt = streamedLines.indexOf("[zShield] Resolution report:");
+        int upgradeAt = streamedLines.indexOf("step:--upgrade");
+        assertTrue("resolution report must be logged before scp-tool starts", reportAt >= 0 && reportAt < upgradeAt);
         assertTrue(streamedLines.contains("step:--prepare"));
         assertTrue(streamedLines.contains("step:--analyze"));
         assertFalse(streamedLines.contains("step:--protect"));
