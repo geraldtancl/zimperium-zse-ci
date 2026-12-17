@@ -14,6 +14,7 @@
 
   <modules>
     <module>zshield-core</module>
+    <module>zshield-cli</module>
   </modules>
 
   <properties>

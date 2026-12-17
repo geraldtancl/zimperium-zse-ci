@@ -43,13 +43,18 @@ This document tracks every test ID from the agreed test specification for Phase 
 | A3 | `ArtifactStagerTest#testA3_iosIpaCopiedAndNestedIpaInXcarchiveExcluded` | Implemented | Top-level `.ipa` copied; nested `.ipa` inside `.xcarchive` excluded. |
 | A4 | `ArtifactStagerTest#testA4_staleOutputClearedBeforeStaging` | Implemented | Existing stale files in output dir are deleted before staging. |
 
+## Implemented in Phase 2 (`zshield-cli`)
+
+| ID | Test Method(s) | Status | Notes |
+| --- | --- | --- | --- |
+| A5 | `ZShieldCliTest#testA5_outputDirFlagAndArtifactSummary` | Implemented | Verifies `-o`/`--output-dir` staging and text + `--json` artifact summary. |
+| E2 | `ZShieldCliTest#testE2_usageErrorsReturnExitCode2`, `testE2_coreExceptionExitCodeMapping`, `testE2_helpAndVersionReturnExitCode0` | Implemented | Verifies CLI exit codes (`0`, `2`, `3`, `4`, `5`) and usage validation. |
+| E3 | `ZShieldCliTest#testE3_streamingOutputAndResolutionReport`, `testE3_secretsNeverAppearInCliOutput` | Implemented | Verifies live `scp-tool` output streaming, resolution report formatting, and secret masking. |
+
 ## Deferred to Later Phases
 
 | ID | Status | Reason for Deferral |
 | --- | --- | --- |
-| A5 | Deferred (CLI phase) | Tests CLI output directory flag / artifact summary formatting in `zshield-cli`. |
-| E2 | Deferred (CLI phase) | Tests CLI exit code mapping and argument validation (`USAGE(2)` etc.) in `zshield-cli`. |
-| E3 | Deferred (CLI phase) | Tests CLI end-to-end streaming and logging formatting in `zshield-cli`. |
 | I1 | Deferred (Integration / Jenkins phase) | End-to-end integration test with real `scp-tool` / Android project. |
 | I2 | Deferred (Integration / Jenkins phase) | End-to-end integration test with real `scp-tool` / iOS project on macOS. |
 | I3 | Deferred (Jenkins plugin phase) | Jenkins plugin wrapper delegation to `zshield-core`. |
