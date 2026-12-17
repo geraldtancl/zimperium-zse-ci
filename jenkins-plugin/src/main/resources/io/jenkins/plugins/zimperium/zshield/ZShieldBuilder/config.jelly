@@ -1,0 +1,48 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form">
+  <f:entry title="Platform" field="platform">
+    <f:select/>
+  </f:entry>
+  <f:entry title="APK or AAB path (Android)" field="apkPath">
+    <f:textbox placeholder="Path to .apk or .aab (defaults to originalInput in the .nwproj)"/>
+  </f:entry>
+  <f:entry title="nwproj path" field="nwprojPath">
+    <f:textbox placeholder="Path to .nwproj"/>
+  </f:entry>
+  <f:entry title="iOS build scheme" field="iosBuildScheme">
+    <f:textbox placeholder="Leave blank to use buildTarget from nwproj"/>
+  </f:entry>
+  <f:entry title="iOS build configuration" field="iosBuildConfiguration">
+    <f:textbox placeholder="Leave blank to use buildConfig from nwproj"/>
+  </f:entry>
+  <f:entry title="Java home (Android)" field="javaHome">
+    <f:textbox placeholder="Leave blank to use JAVA_HOME, then the .nwproj value"/>
+  </f:entry>
+  <f:entry title="Android build-tools path (Android)" field="androidBuildTools">
+    <f:textbox placeholder="Leave blank to autodetect on the agent, then the .nwproj value"/>
+  </f:entry>
+  <f:entry title="Android NDK path (Android)" field="androidNdk">
+    <f:textbox placeholder="Leave blank to autodetect on the agent, then the .nwproj value"/>
+  </f:entry>
+  <f:entry title="scp-tool path" field="scpToolPath">
+    <f:textbox placeholder="Leave blank to autodetect (PATH, ZSHIELD_HOME, zShield installation)"/>
+  </f:entry>
+  <f:entry title="Disable signing (Android)" field="noSign">
+    <f:checkbox/>
+  </f:entry>
+  <f:entry title="Raw signingArgs override (Android)" field="signingArgs">
+    <f:textbox placeholder="Optional. Replaces the .nwproj signingArgs (apksigner syntax for .apk, jarsigner for .aab)"/>
+  </f:entry>
+  <f:entry title="Signing keystore path (Android)" field="keystorePath">
+    <f:textbox placeholder="Optional. Path to the keystore (any file name)"/>
+  </f:entry>
+  <f:entry title="Key alias (Android)" field="keyAlias">
+    <f:textbox/>
+  </f:entry>
+  <f:entry title="Environment variable holding keystore password" field="keystorePassEnvVar">
+    <f:textbox placeholder="Name only, e.g. ZS_KEYSTORE_PASS (bind the value with withCredentials)"/>
+  </f:entry>
+  <f:entry title="Environment variable holding key password" field="keyPassEnvVar">
+    <f:textbox placeholder="Name only, e.g. ZS_KEY_PASS (bind the value with withCredentials)"/>
+  </f:entry>
+</j:jelly>

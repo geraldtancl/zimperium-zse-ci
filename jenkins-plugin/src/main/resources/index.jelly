@@ -1,0 +1,5 @@
+<?jelly escape-by-default='true'?>
+<div>
+  Runs Zimperium zShield <code>scp-tool</code> protection using an <code>.nwproj</code> file, with automatic
+  path detection and Freestyle/Pipeline support.
+</div>

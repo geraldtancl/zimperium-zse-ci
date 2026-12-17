@@ -51,11 +51,23 @@ This document tracks every test ID from the agreed test specification for Phase 
 | E2 | `ZShieldCliTest#testE2_usageErrorsReturnExitCode2`, `testE2_coreExceptionExitCodeMapping`, `testE2_helpAndVersionReturnExitCode0` | Implemented | Verifies CLI exit codes (`0`, `2`, `3`, `4`, `5`) and usage validation. |
 | E3 | `ZShieldCliTest#testE3_streamingOutputAndResolutionReport`, `testE3_secretsNeverAppearInCliOutput` | Implemented | Verifies live `scp-tool` output streaming, resolution report formatting, and secret masking. |
 
+## Implemented in Phase 3 (`jenkins-plugin`)
+
+Jenkins tests use `JenkinsRule` and a fake POSIX `scp-tool` script, so no zShield installation or license is needed.
+
+| ID | Test Method(s) | Status | Notes |
+| --- | --- | --- | --- |
+| I3 | `ZShieldBuilderTest#testI3_freestyleBuildDelegatesToCoreAndArchivesStagedArtifacts`, `testI3_configRoundTripKeepsNewAndLegacyFields` | Implemented | Freestyle build runs the `zshield-core` engine, streams the core report and scp-tool steps to the console, and archives only staged artifacts. Config round-trip keeps new fields. |
+| I4 | `ZShieldBuilderTest#testI4_pipelineStepCompatibilityAndArtifacts` | Implemented | `zShieldProtection(...)` works as a Pipeline step inside `node {}` and archives staged artifacts. |
+| I4b (added) | `ZShieldBuilderTest#testI4b_remoteAgentExecutionStreamsLogsAndArchives` | Implemented | Added beyond the original spec. Verifies the protection task runs on a remote agent, streams logs back, and archives from the agent workspace. |
+
 ## Deferred to Later Phases
 
 | ID | Status | Reason for Deferral |
 | --- | --- | --- |
-| I1 | Deferred (Integration / Jenkins phase) | End-to-end integration test with real `scp-tool` / Android project. |
-| I2 | Deferred (Integration / Jenkins phase) | End-to-end integration test with real `scp-tool` / iOS project on macOS. |
-| I3 | Deferred (Jenkins plugin phase) | Jenkins plugin wrapper delegation to `zshield-core`. |
-| I4 | Deferred (Jenkins plugin phase) | Jenkins pipeline / Freestyle step compatibility and artifact archiving. |
+| I1 | Deferred (Integration) | End-to-end run with a real `scp-tool`, a licensed zShield installation, and a real Android project. Needs a licensed tool and project that are outside this repository. |
+| I2 | Deferred (Integration) | End-to-end run with a real `scp-tool` and a real iOS project on macOS. Same external dependencies as I1. |
+
+## Known Gaps (not covered by a test ID)
+
+- Legacy `artifactPattern` values in existing job XML are retained as an ignored property so old jobs still load. That load path is not separately tested; the UI round-trip intentionally omits it because it has no form control.

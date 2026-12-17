@@ -15,6 +15,7 @@
   <modules>
     <module>zshield-core</module>
     <module>zshield-cli</module>
+    <module>jenkins-plugin</module>
   </modules>
 
   <properties>
