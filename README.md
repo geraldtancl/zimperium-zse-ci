@@ -110,6 +110,21 @@ pipeline {
 - **Secret handling**: Passwords are always referenced via `env:` in `<signingArgs>`, validated before running `scp-tool`, masked as `***` in `ResolutionReport`, and never written to XML or error messages.
 - **iOS `.xcarchive` zipping**: Uses `/usr/bin/ditto -c -k --sequesterRsrc --keepParent` on macOS (preserving symlinks and resource forks), with a non-symlink-following Java ZIP fallback on non-macOS hosts.
 
+## Releasing
+
+Releases are **tag-driven** (not created on every commit). Push a Semantic Versioning tag (`vMAJOR.MINOR.PATCH`) to trigger `.github/workflows/release.yml`:
+
+```bash
+git tag -a v1.0.0 -m "Release v1.0.0"
+git push origin v1.0.0
+```
+
+The workflow runs `mvn -B clean verify` and publishes a GitHub Release containing:
+- `zshield-cli-<version>.tar.gz` and `.zip` (ready-to-run bundle with `bin/zshield` + `lib/zshield-cli-<version>.jar`)
+- `zshield-cli-<version>.jar` and standalone `zshield` wrapper
+- `zimperium-zshield-<version>.hpi` (Jenkins plugin)
+- `SHA256SUMS.txt`
+
 ## Additional Documentation
 
 - [Design Considerations & Requirements](docs/DESIGN.md)

@@ -1,0 +1,81 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Determine version from tag
+        id: version
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and verify all modules
+        run: mvn -B clean verify
+
+      - name: Assemble release assets
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p release-assets
+          BUNDLE="zshield-cli-${VERSION}"
+          mkdir -p "release-staging/${BUNDLE}/bin" "release-staging/${BUNDLE}/lib"
+
+          # Copy shaded CLI JAR (exclude original-*.jar)
+          CLI_JAR="$(find zshield-cli/target -maxdepth 1 -name 'zshield-cli-*.jar' ! -name 'original-*' | head -n 1)"
+          if [[ -z "${CLI_JAR}" ]]; then
+            echo "Shaded zshield-cli JAR not found" >&2
+            exit 1
+          fi
+          cp "${CLI_JAR}" "release-assets/zshield-cli-${VERSION}.jar"
+          cp "${CLI_JAR}" "release-staging/${BUNDLE}/lib/zshield-cli-${VERSION}.jar"
+
+          # Copy wrapper script and README into bundle
+          cp zshield-cli/bin/zshield "release-staging/${BUNDLE}/bin/zshield"
+          chmod +x "release-staging/${BUNDLE}/bin/zshield"
+          cp README.md "release-staging/${BUNDLE}/README.md"
+
+          # Also attach standalone wrapper script
+          cp zshield-cli/bin/zshield "release-assets/zshield"
+
+          # Create tar.gz and zip bundles
+          tar -C release-staging -czf "release-assets/${BUNDLE}.tar.gz" "${BUNDLE}"
+          (cd release-staging && zip -rq "../release-assets/${BUNDLE}.zip" "${BUNDLE}")
+
+          # Copy Jenkins plugin HPI
+          HPI_FILE="$(find jenkins-plugin/target -maxdepth 1 -name '*.hpi' | head -n 1)"
+          if [[ -n "${HPI_FILE}" ]]; then
+            cp "${HPI_FILE}" "release-assets/zimperium-zshield-${VERSION}.hpi"
+          fi
+
+          # Generate checksums
+          (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          ls -la release-assets
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: "zShield CI ${{ steps.version.outputs.tag }}"
+          generate_release_notes: true
+          files: release-assets/*
